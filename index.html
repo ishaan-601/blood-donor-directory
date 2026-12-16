@@ -1,0 +1,1003 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PulseCare — Private Blood Donation Volunteer Directory &amp; Director Portal</title>
+  <meta name="description" content="Private blood donation volunteer directory with direct calling, location proximity search, hospitals nearby lookup, and admin-approved community director access control." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Fraunces:ital,opsz,wght@0,9..144,400..700;1,9..144,400..600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css?v=7" />
+</head>
+<body>
+  <!-- Sticky Top Navigation -->
+  <header class="site-header">
+    <div class="district-ribbon" aria-label="Rotary and Rotaract District 3040">
+      <div class="container district-ribbon-inner">
+        <div class="district-logo-pill">
+          <img
+            src="./assets/district-3040-logo.jpg"
+            alt="Rotary District 3040 — Create Lasting Impact — Rotaract District 3040"
+            class="district-logo-img district-logo-img--header"
+          />
+        </div>
+      </div>
+    </div>
+    <div class="container header-inner">
+      <a href="#auth" class="brand" id="brand-link" aria-label="PulseCare Home">
+        <svg class="brand-drop" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 2.2C12 2.2 5 10.1 5 14.8a7 7 0 0 0 14 0C19 10.1 12 2.2 12 2.2Z" />
+        </svg>
+        <span class="brand-text">
+          <span class="brand-name">PulseCare</span>
+          <span class="brand-sub">Volunteer Blood Network</span>
+        </span>
+      </a>
+
+      <nav class="main-nav" aria-label="Primary Navigation">
+        <button type="button" class="nav-pill is-active" data-nav="auth">Overview &amp; Access</button>
+        <button type="button" class="nav-pill" data-nav="directory" hidden>Directory</button>
+        <button type="button" class="nav-pill" data-nav="submit" hidden>+ Director Form</button>
+        <button type="button" class="nav-pill" data-nav="admin" hidden>
+          Admin <span id="admin-pending-badge" class="nav-count-badge" hidden>0</span>
+        </button>
+        <button type="button" class="nav-pill" data-nav="setup">Import &amp; Sync</button>
+      </nav>
+
+      <div class="header-actions">
+        <span id="sync-badge" class="sync-badge" title="Storage status">
+          <span class="sync-dot" aria-hidden="true"></span>
+          <span id="sync-badge-text">Local Mode</span>
+        </span>
+        <div id="header-user-chip" class="user-chip" hidden>
+          <span id="header-user-name" class="user-chip-name">—</span>
+          <span id="header-user-role" class="user-chip-role">Director</span>
+        </div>
+        <button type="button" id="copy-form-link-btn" class="btn btn-outline btn-sm" title="Copy shareable Director Intake Form link" hidden>
+          Copy Form Link
+        </button>
+        <button type="button" id="header-auth-btn" class="btn btn-outline btn-sm">Sign In</button>
+        <button type="button" id="theme-toggle-btn" class="btn btn-ghost btn-icon" aria-label="Toggle dark mode" title="Toggle Light / Dark Mode">
+          <span id="theme-icon" aria-hidden="true">☾</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Local Mode Role Preview Bar (only shown in Local Mode) -->
+  <div id="local-role-bar" class="local-role-bar" hidden>
+    <div class="container local-role-inner">
+      <div class="local-role-copy">
+        <span class="mono-tag">Local Mode Preview</span>
+        <span>Test role permissions immediately before connecting Firebase Auth:</span>
+      </div>
+      <div class="local-role-control">
+        <label for="local-role-select">Active Role</label>
+        <select id="local-role-select" aria-label="Preview user role in Local Mode"></select>
+      </div>
+    </div>
+  </div>
+
+  <main class="main-content">
+    <!-- ==================== VIEW 0: PUBLIC OVERVIEW & SIGN IN / REQUEST ACCESS ==================== -->
+    <section id="view-auth" class="view-section is-active" aria-label="Overview and Access Control">
+      <!-- A. Full-Bleed Deep Clinical Teal Hero (Zero PII) -->
+      <div class="teal-hero-band">
+        <div class="container">
+          <div id="public-hero" class="editorial-hero">
+            <div class="editorial-hero-copy">
+              <span class="eyebrow eyebrow--light">
+                <span class="pulse-mini pulse-mini--light" aria-hidden="true"></span>
+                Community Blood Donation Network
+              </span>
+              <h1>Give Blood.<br />Save a <em class="serif-em serif-em--gold">Life.</em></h1>
+              <p class="hero-lead hero-lead--light">
+                Every emergency calls for fast, local action. PulseCare unites verified Community Service Directors with nearby blood donors ready to answer in minutes.
+              </p>
+              <div class="hero-cta-row">
+                <button type="button" class="btn btn-primary btn-lg" data-scroll-to="#director-access-gate">Director Sign In / Request Access</button>
+                <button type="button" class="btn btn-hero-ghost btn-lg" data-scroll-to="#compatibility-section">Explore Blood Compatibility ↓</button>
+              </div>
+            </div>
+
+            <div class="hero-visual-frame">
+              <img
+                src="./assets/hero-donor.jpg"
+                alt="Two community blood donation volunteers holding hands in quiet solidarity beside a translucent crimson heart"
+                class="hero-photo"
+              />
+              <div class="hero-photo-caption">
+                <svg class="caption-drop" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M12 2.2C12 2.2 5 10.1 5 14.8a7 7 0 0 0 14 0C19 10.1 12 2.2 12 2.2Z" />
+                </svg>
+                <div>
+                  <strong>Every Drop Counts</strong>
+                  <span>Verified Local Blood Donors</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="container">
+        <!-- B. Museum-Grade Aggregate Impact Strip (Zero PII) -->
+        <div class="impact-strip impact-strip--lifted" aria-label="Network Summary Statistics">
+          <div class="impact-cell">
+            <span class="impact-num" id="pub-stat-volunteers">0</span>
+            <span class="impact-label">Verified Donors</span>
+          </div>
+          <div class="impact-cell">
+            <span class="impact-num impact-num--sage" id="pub-stat-available">0</span>
+            <span class="impact-label">Ready Right Now</span>
+          </div>
+          <div class="impact-cell">
+            <span class="impact-num" id="pub-stat-groups">0/8</span>
+            <span class="impact-label">Blood Groups Covered</span>
+          </div>
+          <div class="impact-cell">
+            <span class="impact-num" id="pub-stat-clubs">0</span>
+            <span class="impact-label">Partner Service Clubs</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- D. Deep Clinical Teal Interactive Compatibility Explorer -->
+      <div id="compatibility-section" class="story-chapter">
+        <div class="container">
+          <div class="story-head">
+            <div>
+              <span class="eyebrow eyebrow--light">Interactive Compatibility Guide</span>
+              <h2>Who can your <em class="serif-em serif-em--gold">blood</em> save?</h2>
+            </div>
+          </div>
+
+          <div class="compat-pills" id="compat-pills" role="group" aria-label="Select blood group to inspect compatibility">
+            <button type="button" class="compat-pill is-active" data-compat="O-">O-</button>
+            <button type="button" class="compat-pill" data-compat="O+">O+</button>
+            <button type="button" class="compat-pill" data-compat="A+">A+</button>
+            <button type="button" class="compat-pill" data-compat="A-">A-</button>
+            <button type="button" class="compat-pill" data-compat="B+">B+</button>
+            <button type="button" class="compat-pill" data-compat="B-">B-</button>
+            <button type="button" class="compat-pill" data-compat="AB+">AB+</button>
+            <button type="button" class="compat-pill" data-compat="AB-">AB-</button>
+          </div>
+
+          <div id="compat-result" class="compat-card">
+            <div class="compat-primary">
+              <div class="compat-drop-badge" id="compat-drop-badge">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M12 2.2C12 2.2 5 10.1 5 14.8a7 7 0 0 0 14 0C19 10.1 12 2.2 12 2.2Z" />
+                </svg>
+                <span id="compat-type">O-</span>
+              </div>
+              <div>
+                <span id="compat-tag" class="compat-tag">Universal Red Cell Donor · ~7% of people</span>
+                <p id="compat-story" class="compat-story">
+                  In trauma bays and neonatal ICUs when there isn't a second to wait for cross-matching, O-negative red cells are the lifeline doctors reach for first.
+                </p>
+              </div>
+            </div>
+
+            <div class="compat-lists">
+              <div class="compat-list-box">
+                <span class="compat-list-label">Can Save (Donate To)</span>
+                <div id="compat-donate-to" class="compat-chips"></div>
+              </div>
+              <div class="compat-list-box">
+                <span class="compat-list-label">Can Receive From</span>
+                <div id="compat-receive-from" class="compat-chips"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="container">
+        <!-- D. 10 Minutes That Change Everything (3-Step Reassuring Donor Journey) -->
+        <div class="journey-section">
+          <div class="section-intro">
+            <span class="eyebrow">First-Time Donor Guide</span>
+            <h2>10 minutes that change someone's life</h2>
+            <p class="muted">Donating blood is safe, calm, and carefully supervised from start to finish.</p>
+          </div>
+
+          <div class="journey-grid">
+            <article class="journey-card">
+              <span class="journey-step-num">01</span>
+              <h3>Simple Health Check</h3>
+              <span class="journey-time">5 minutes</span>
+              <p>A quick hemoglobin, blood pressure, and wellness check ensures donating is completely safe for you before anything begins.</p>
+            </article>
+            <article class="journey-card">
+              <span class="journey-step-num">02</span>
+              <h3>One Calm Donation</h3>
+              <span class="journey-time">8–10 minutes</span>
+              <p>Relax in a comfortable chair while sterile, single-use equipment collects one unit — about 10% of your blood, which your body restores within weeks.</p>
+            </article>
+            <article class="journey-card">
+              <span class="journey-step-num">03</span>
+              <h3>Three Lives Touched</h3>
+              <span class="journey-time">Rest &amp; refresh</span>
+              <p>Enjoy juice and a snack while your gift is separated into red cells, plasma, and platelets for up to three patients in hospitals nearby.</p>
+            </article>
+          </div>
+        </div>
+
+        <!-- E. Dignified Director Access Gate -->
+        <div id="director-access-gate" class="access-gate-wrap">
+          <div class="section-intro">
+            <span class="eyebrow">Community Service Directors · Private Access</span>
+            <h2>Director Sign In &amp; Access Request</h2>
+            <p class="muted">Personal donor phone numbers and addresses remain strictly private until approved by the Portal Admin.</p>
+          </div>
+
+        <!-- State A: Signed Out -> Sign In / Request Access -->
+        <div id="auth-signedout-grid" class="auth-grid">
+          <div class="auth-card">
+            <div class="auth-tabs" role="tablist" aria-label="Authentication mode">
+              <button type="button" id="tab-signin-btn" class="auth-tab is-active" data-auth-mode="signin">Sign In</button>
+              <button type="button" id="tab-request-btn" class="auth-tab" data-auth-mode="request">Request Director Access</button>
+            </div>
+
+            <button type="button" id="google-signin-btn" class="btn btn-outline google-btn">
+              <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+                <path fill="#EA4335" d="M12 10.2v3.9h5.4c-.2 1.2-1.5 3.6-5.4 3.6-3.2 0-5.9-2.7-5.9-6s2.7-6 5.9-6c1.8 0 3.1.8 3.8 1.5l2.6-2.5C16.7 3.2 14.6 2.2 12 2.2 6.6 2.2 2.2 6.6 2.2 12s4.4 9.8 9.8 9.8c5.6 0 9.4-4 9.4-9.5 0-.6-.1-1.1-.2-1.6H12z"/>
+              </svg>
+              <span>Continue with Google</span>
+            </button>
+
+            <div class="auth-divider"><span>or with email &amp; password</span></div>
+
+            <!-- Email Sign In Form -->
+            <form id="email-signin-form" class="auth-form">
+              <div class="field">
+                <label for="auth-email">Director Email</label>
+                <input type="email" id="auth-email" required placeholder="e.g., vikram.joshi@rotaract-ind.org" />
+              </div>
+              <div class="field">
+                <label for="auth-password">Password</label>
+                <input type="password" id="auth-password" required placeholder="Enter your password" />
+              </div>
+              <button type="submit" id="email-signin-submit" class="btn btn-primary">Sign In to Portal</button>
+            </form>
+
+            <!-- Request Director Access Form -->
+            <form id="request-access-form" class="auth-form" hidden>
+              <div class="form-grid">
+                <div class="field">
+                  <label for="req-name">Director Full Name <span class="req">*</span></label>
+                  <input type="text" id="req-name" required placeholder="e.g., Rtn. Sneha Kulkarni" />
+                </div>
+                <div class="field">
+                  <label for="req-club">Club / Chapter Name <span class="req">*</span></label>
+                  <input type="text" id="req-club" required placeholder="e.g., Rotaract Club of Koramangala" />
+                </div>
+                <div class="field">
+                  <label for="req-email">Official Email <span class="req">*</span></label>
+                  <input type="email" id="req-email" required placeholder="director@club.org" />
+                </div>
+                <div class="field">
+                  <label for="req-password">Password <span class="req">*</span></label>
+                  <input type="password" id="req-password" minlength="6" placeholder="Min. 6 characters (Firebase)" />
+                </div>
+                <div class="field span-2">
+                  <label for="req-phone">Director Mobile <span class="req">*</span></label>
+                  <input type="tel" id="req-phone" required placeholder="e.g., +91 98450 11223" />
+                </div>
+                <div class="field span-2">
+                  <label for="req-note">Zone / Purpose Note <span class="req">*</span></label>
+                  <textarea id="req-note" rows="2" required placeholder="Which neighborhood or club chapter will you onboard volunteers for?"></textarea>
+                </div>
+              </div>
+              <button type="submit" id="request-access-submit" class="btn btn-primary">Submit Access Request</button>
+            </form>
+          </div>
+
+          <div class="auth-info-card">
+            <span class="eyebrow">Donor Privacy Guarantee</span>
+            <h2>Why Directory Access Requires Approval</h2>
+            <p class="muted">
+              Volunteer phone numbers, residential street addresses, and medical donation dates are sensitive personal data.
+              Only Community Service Directors verified and approved by the Portal Admin can unlock:
+            </p>
+            <ul class="privacy-list">
+              <li><strong>Locked Volunteer Directory</strong> — One-tap emergency calling (`tel:`) and location proximity ranking.</li>
+              <li><strong>Hospitals Nearby Matching</strong> — Instant hospital lookup around a volunteer's home address with Google Maps directions.</li>
+              <li><strong>Add Volunteer Intake Form</strong> — Verified submissions automatically attributed to your name and club.</li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- State B: Signed in via Google, needs Club/Name profile -->
+        <div id="auth-needs-profile-card" class="status-gate-card" hidden>
+          <span class="eyebrow">Step 2 of 2</span>
+          <h2>Complete Your Director Access Request</h2>
+          <p class="muted">Your Google account (<strong id="needs-profile-email">—</strong>) is signed in. Enter your name and club so the Portal Admin can verify and approve your access.</p>
+          <form id="complete-profile-form" class="auth-form" style="margin-top: 1rem;">
+            <div class="form-grid">
+              <div class="field">
+                <label for="cp-name">Director Full Name <span class="req">*</span></label>
+                <input type="text" id="cp-name" required />
+              </div>
+              <div class="field">
+                <label for="cp-club">Club / Chapter Name <span class="req">*</span></label>
+                <input type="text" id="cp-club" required placeholder="e.g., Rotaract Club of Indiranagar" />
+              </div>
+              <div class="field">
+                <label for="cp-phone">Mobile Number <span class="req">*</span></label>
+                <input type="tel" id="cp-phone" required placeholder="+91 98..." />
+              </div>
+              <div class="field">
+                <label for="cp-note">Zone / Notes <span class="req">*</span></label>
+                <input type="text" id="cp-note" required placeholder="City / area you coordinate" />
+              </div>
+            </div>
+            <div class="gate-actions">
+              <button type="submit" class="btn btn-primary">Send Request for Admin Approval</button>
+              <button type="button" id="cp-signout-btn" class="btn btn-ghost">Sign Out</button>
+            </div>
+          </form>
+        </div>
+
+        <!-- State C: Pending Admin Approval -->
+        <div id="auth-pending-card" class="status-gate-card" hidden>
+          <span class="status-pill status-pill--emergency">Awaiting Admin Approval</span>
+          <h2 style="margin-top: 0.65rem;">Your Director Access Request Is Under Review</h2>
+          <p class="muted">
+            To protect donor privacy, the Volunteer Directory and Add Volunteer form remain locked until the Portal Admin approves your account.
+          </p>
+          <dl class="gate-meta-grid">
+            <div><dt>Director</dt><dd id="pending-name">—</dd></div>
+            <div><dt>Club / Chapter</dt><dd id="pending-club">—</dd></div>
+            <div><dt>Email</dt><dd id="pending-email">—</dd></div>
+            <div><dt>Requested</dt><dd id="pending-date">—</dd></div>
+          </dl>
+          <div class="gate-actions">
+            <button type="button" id="pending-signout-btn" class="btn btn-outline">Sign Out</button>
+          </div>
+        </div>
+
+        <!-- State D: Revoked Access -->
+        <div id="auth-revoked-card" class="status-gate-card status-gate-card--revoked" hidden>
+          <span class="status-pill status-pill--unavailable">Access Revoked</span>
+          <h2 style="margin-top: 0.65rem;">Portal Access Suspended</h2>
+          <p class="muted">
+            Access for <strong id="revoked-name">—</strong> (<span id="revoked-club">—</span>) has been revoked by the Portal Admin. Contact your district coordinator if this is unexpected.
+          </p>
+          <div class="gate-actions">
+            <button type="button" id="revoked-signout-btn" class="btn btn-outline">Sign Out</button>
+          </div>
+        </div>
+
+        <!-- State E: Approved Member Overview Card -->
+        <div id="auth-approved-card" class="status-gate-card status-gate-card--approved" hidden>
+          <span class="status-pill status-pill--available" id="approved-role-pill">Approved Director</span>
+          <h2 style="margin-top: 0.65rem;">Welcome back, <span id="approved-name">—</span></h2>
+          <p class="muted">
+            Signed in for <strong id="approved-club">—</strong>. All volunteer contacts, Hospitals Nearby lookups, and director intake tools are unlocked.
+          </p>
+          <div class="gate-actions">
+            <button type="button" class="btn btn-primary" data-nav="directory">Open Volunteer Directory</button>
+            <button type="button" class="btn btn-outline" data-nav="submit">+ Add Volunteer</button>
+            <button type="button" id="approved-admin-cta" class="btn btn-teal" data-nav="admin" hidden>Open Admin Console</button>
+          </div>
+        </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 1: DIRECTORY (LOCKED TO APPROVED DIRECTORS) ==================== -->
+    <section id="view-directory" class="view-section" aria-label="Volunteer Directory" hidden>
+      <div class="container">
+        <div class="editorial-header">
+          <div class="hero-band">
+            <div class="hero-copy">
+              <span class="eyebrow">
+                <span class="pulse-mini" aria-hidden="true"></span>
+                Approved Emergency Dispatch
+              </span>
+              <h1>Volunteer <em class="serif-em">Donor</em> Directory</h1>
+              <p class="hero-lead">
+                Search volunteers near any hospital or neighborhood, call donors directly in one tap, and inspect verified <strong>Hospitals Nearby</strong> around their address.
+              </p>
+            </div>
+            <div class="hero-metrics" aria-label="Directory Summary">
+              <div class="metric-chip">
+                <span class="metric-value" id="metric-total">0</span>
+                <span class="metric-label">Total Volunteers</span>
+              </div>
+              <div class="metric-chip metric-chip--teal">
+                <span class="metric-value" id="metric-available">0</span>
+                <span class="metric-label">Available Now</span>
+              </div>
+              <div class="metric-chip">
+                <span class="metric-value" id="metric-groups">0/8</span>
+                <span class="metric-label">Blood Groups</span>
+              </div>
+              <div class="metric-chip">
+                <span class="metric-value" id="metric-directors">0</span>
+                <span class="metric-label">Directors</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Dedicated Location Search Column -->
+        <div class="location-search-card" role="search" aria-label="Location proximity search">
+          <div class="location-search-header">
+            <div>
+              <h2>Search Volunteers by Location</h2>
+              <p>Type any area, neighborhood, city, pincode, or hospital name to rank nearby volunteers by distance.</p>
+            </div>
+            <div class="radius-control">
+              <label for="radius-filter">Radius</label>
+              <select id="radius-filter" aria-label="Distance radius filter">
+                <option value="any">Any distance (nearest first)</option>
+                <option value="5">Within 5 km</option>
+                <option value="10">Within 10 km</option>
+                <option value="25">Within 25 km</option>
+                <option value="50">Within 50 km</option>
+              </select>
+            </div>
+          </div>
+
+          <form id="location-search-form" class="location-search-bar">
+            <div class="input-with-icon">
+              <span class="input-icon" aria-hidden="true">⌖</span>
+              <input
+                type="search"
+                id="location-search-input"
+                placeholder="Type area, landmark, city, pincode, or hospital (e.g., Indiranagar, Bandra West, Hauz Khas)..."
+                autocomplete="off"
+              />
+            </div>
+            <button type="submit" id="location-search-btn" class="btn btn-primary">Find Nearest</button>
+            <button type="button" id="use-gps-btn" class="btn btn-outline">Near Me</button>
+          </form>
+
+          <div id="active-location-banner" class="active-location-banner" hidden>
+            <div class="active-location-info">
+              <span class="pulse-dot-teal" aria-hidden="true"></span>
+              <span>Showing volunteers near <strong id="active-location-label">—</strong></span>
+              <span id="active-location-meta" class="mono-tag"></span>
+            </div>
+            <button type="button" id="clear-location-btn" class="btn btn-ghost btn-sm">Clear Location ×</button>
+          </div>
+        </div>
+
+        <!-- Secondary Filter Strip -->
+        <div class="filter-strip">
+          <div class="filter-pills-stack">
+            <div class="blood-pills" id="blood-filter-pills" role="group" aria-label="Filter by blood group">
+              <button type="button" class="blood-pill is-active" data-blood="ALL">All</button>
+              <button type="button" class="blood-pill" data-blood="O-">O-</button>
+              <button type="button" class="blood-pill" data-blood="O+">O+</button>
+              <button type="button" class="blood-pill" data-blood="A+">A+</button>
+              <button type="button" class="blood-pill" data-blood="A-">A-</button>
+              <button type="button" class="blood-pill" data-blood="B+">B+</button>
+              <button type="button" class="blood-pill" data-blood="B-">B-</button>
+              <button type="button" class="blood-pill" data-blood="AB+">AB+</button>
+              <button type="button" class="blood-pill" data-blood="AB-">AB-</button>
+            </div>
+          </div>
+
+          <div class="secondary-controls">
+            <input
+              type="search"
+              id="keyword-search"
+              class="keyword-input"
+              placeholder="Filter by name, phone, address, director..."
+              aria-label="Filter by name, phone, address, or director"
+            />
+            <label class="toggle-chip">
+              <input type="checkbox" id="available-only-toggle" />
+              <span>Available Only</span>
+            </label>
+            <select id="sort-select" aria-label="Sort volunteers">
+              <option value="nearest">Nearest / Relevance</option>
+              <option value="recent">Recently Added</option>
+              <option value="name">Name (A–Z)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="results-bar">
+          <span id="results-count" class="results-count">Loading volunteers...</span>
+          <button type="button" id="reset-filters-btn" class="btn btn-ghost btn-sm" hidden>Reset all filters</button>
+        </div>
+
+        <!-- Volunteer Cards Grid -->
+        <div id="volunteer-grid" class="volunteer-grid"></div>
+
+        <!-- Empty State -->
+        <div id="directory-empty" class="empty-state" hidden>
+          <div class="empty-icon" aria-hidden="true">🩸</div>
+          <h3>No volunteers match these filters</h3>
+          <p>Try widening the distance radius, clearing the blood group filter, or adding a new volunteer via the Director Form.</p>
+          <div class="empty-actions">
+            <button type="button" id="empty-reset-btn" class="btn btn-outline">Reset Filters</button>
+            <button type="button" class="btn btn-primary" data-nav="submit">+ Add Volunteer</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 2: DIRECTOR INTAKE FORM (LOCKED TO APPROVED DIRECTORS) ==================== -->
+    <section id="view-submit" class="view-section" aria-label="Community Director Volunteer Intake Form" hidden>
+      <div class="container container-narrow">
+        <div class="form-intro-card">
+          <div>
+            <span class="eyebrow">Community Service Directors Portal</span>
+            <h1>Add Blood Donation Volunteer</h1>
+            <p>
+              Entries added here are attributed to your approved director account and club.
+              Verified addresses automatically unlock <strong>Hospitals Nearby</strong> matching for emergency dispatch.
+            </p>
+          </div>
+          <div class="form-intro-actions">
+            <button type="button" id="copy-form-link-btn-2" class="btn btn-outline">Copy Shareable Form Link</button>
+          </div>
+        </div>
+
+        <!-- Success Confirmation Card -->
+        <div id="submit-success-card" class="success-banner" hidden>
+          <div>
+            <strong id="submit-success-title">Volunteer added to directory!</strong>
+            <p id="submit-success-desc">The entry is immediately searchable and ready for direct dispatch.</p>
+          </div>
+          <div class="success-actions">
+            <button type="button" id="add-another-btn" class="btn btn-outline btn-sm">Add Another Volunteer</button>
+            <button type="button" id="view-in-directory-btn" class="btn btn-primary btn-sm">View in Directory</button>
+          </div>
+        </div>
+
+        <form id="volunteer-form" class="intake-form" novalidate>
+          <!-- Section 1 -->
+          <fieldset class="form-card">
+            <legend>1. Volunteer Personal Details</legend>
+            <div class="form-grid">
+              <div class="field span-2">
+                <label for="f-name">Full Name <span class="req">*</span></label>
+                <input type="text" id="f-name" name="name" required placeholder="e.g., Aarav Sharma" />
+              </div>
+              <div class="field">
+                <label for="f-blood">Blood Group <span class="req">*</span></label>
+                <select id="f-blood" name="bloodGroup" required>
+                  <option value="">Select blood group</option>
+                  <option value="O-">O- (Universal Donor)</option>
+                  <option value="O+">O+</option>
+                  <option value="A+">A+</option>
+                  <option value="A-">A-</option>
+                  <option value="B+">B+</option>
+                  <option value="B-">B-</option>
+                  <option value="AB+">AB+</option>
+                  <option value="AB-">AB-</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="f-age">Age (18–65)</label>
+                <input type="number" id="f-age" name="age" min="18" max="65" placeholder="e.g., 27" />
+              </div>
+            </div>
+          </fieldset>
+
+          <!-- Section 2 -->
+          <fieldset class="form-card">
+            <legend>2. Direct Contact Details</legend>
+            <div class="form-grid">
+              <div class="field">
+                <label for="f-phone">Primary Mobile Number <span class="req">*</span></label>
+                <input type="tel" id="f-phone" name="phone" required placeholder="e.g., +91 98450 11223" />
+              </div>
+              <div class="field">
+                <label for="f-alt-phone">WhatsApp / Alternate Phone</label>
+                <input type="tel" id="f-alt-phone" name="altPhone" placeholder="Leave blank if same as primary" />
+              </div>
+            </div>
+          </fieldset>
+
+          <!-- Section 3 -->
+          <fieldset class="form-card">
+            <legend>3. Full Address (Used for Hospitals Nearby Matching)</legend>
+            <div class="form-grid">
+              <div class="field span-2">
+                <label for="f-street">Street Address / House &amp; Building <span class="req">*</span></label>
+                <input type="text" id="f-street" name="street" required placeholder="e.g., 42, 12th Main Road, HAL 2nd Stage" />
+              </div>
+              <div class="field">
+                <label for="f-area">Area / Locality <span class="req">*</span></label>
+                <input type="text" id="f-area" name="area" required placeholder="e.g., Indiranagar" />
+              </div>
+              <div class="field">
+                <label for="f-city">City <span class="req">*</span></label>
+                <input type="text" id="f-city" name="city" required placeholder="e.g., Bengaluru" />
+              </div>
+              <div class="field">
+                <label for="f-pincode">Pincode / Postal Code <span class="req">*</span></label>
+                <input type="text" id="f-pincode" name="pincode" required placeholder="e.g., 560038" />
+              </div>
+              <div class="field">
+                <label for="f-landmark">Nearest Landmark</label>
+                <input type="text" id="f-landmark" name="landmark" placeholder="e.g., Near CMH Metro Station" />
+              </div>
+            </div>
+
+            <div class="geo-verify-bar">
+              <div class="geo-verify-buttons">
+                <button type="button" id="verify-address-btn" class="btn btn-outline btn-sm">Verify &amp; Pin Address</button>
+                <button type="button" id="form-gps-btn" class="btn btn-ghost btn-sm">Use Current GPS</button>
+              </div>
+              <div id="geo-status-text" class="geo-status">Coordinates will be auto-pinned on submit if not verified manually.</div>
+            </div>
+            <input type="hidden" id="f-lat" name="lat" />
+            <input type="hidden" id="f-lng" name="lng" />
+          </fieldset>
+
+          <!-- Section 4 -->
+          <fieldset class="form-card">
+            <legend>4. Availability &amp; Readiness</legend>
+            <div class="form-grid">
+              <div class="field">
+                <label for="f-status">Current Status</label>
+                <select id="f-status" name="status">
+                  <option value="available">Available Now</option>
+                  <option value="emergency_only">Emergency Only</option>
+                  <option value="unavailable">Temporarily Unavailable</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="f-last-donated">Last Blood Donation Date</label>
+                <input type="date" id="f-last-donated" name="lastDonated" />
+              </div>
+              <div class="field span-2">
+                <label for="f-notes">Medical / Coordination Notes</label>
+                <textarea id="f-notes" name="notes" rows="2" placeholder="e.g., Works near MG Road on weekdays; comfortable with platelet donation too."></textarea>
+              </div>
+            </div>
+          </fieldset>
+
+          <!-- Section 5 -->
+          <fieldset class="form-card">
+            <legend>5. Submitted By (Community Service Director)</legend>
+            <div class="form-grid">
+              <div class="field">
+                <label for="f-director">Director Name <span class="req">*</span></label>
+                <input type="text" id="f-director" name="directorName" required placeholder="e.g., Rtn. Vikram Joshi" />
+              </div>
+              <div class="field">
+                <label for="f-club">Club / Chapter / Organization <span class="req">*</span></label>
+                <input type="text" id="f-club" name="directorClub" required placeholder="e.g., Rotaract Club of Indiranagar" />
+              </div>
+              <div class="field span-2">
+                <label for="f-director-phone">Director Contact (Optional)</label>
+                <input type="tel" id="f-director-phone" name="directorPhone" placeholder="e.g., +91 98451 00998" />
+              </div>
+            </div>
+          </fieldset>
+
+          <div class="form-submit-row">
+            <button type="reset" id="form-reset-btn" class="btn btn-ghost">Clear Form</button>
+            <button type="submit" id="form-submit-btn" class="btn btn-primary btn-lg">Save Volunteer to Directory</button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 3: ADMIN CONSOLE (LOCKED TO PORTAL ADMIN) ==================== -->
+    <section id="view-admin" class="view-section" aria-label="Portal Admin Console" hidden>
+      <div class="container">
+        <div class="editorial-header">
+          <div class="hero-band">
+            <div class="hero-copy">
+              <span class="eyebrow">Governance &amp; Audit</span>
+              <h1>Director Access &amp; <em class="serif-em">Club Impact</em> Console</h1>
+              <p class="hero-lead">
+                Approve or revoke director access, track portal visits and volunteer contributions per club, drill down into each director's volunteers, and review the access log.
+              </p>
+            </div>
+            <div class="hero-metrics" aria-label="Admin Metrics">
+              <div class="metric-chip">
+                <span class="metric-value" id="admin-kpi-pending">0</span>
+                <span class="metric-label">Pending Requests</span>
+              </div>
+              <div class="metric-chip metric-chip--teal">
+                <span class="metric-value" id="admin-kpi-approved">0</span>
+                <span class="metric-label">Approved Directors</span>
+              </div>
+              <div class="metric-chip">
+                <span class="metric-value" id="admin-kpi-clubs">0</span>
+                <span class="metric-label">Active Clubs</span>
+              </div>
+              <div class="metric-chip">
+                <span class="metric-value" id="admin-kpi-visits">0</span>
+                <span class="metric-label">Total Portal Visits</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 1. Pending Access Requests -->
+        <div class="admin-panel">
+          <div class="admin-panel-head">
+            <div>
+              <h2>Pending Director Access Requests</h2>
+              <p class="muted">Review incoming requests before unlocking donor phone numbers and addresses.</p>
+            </div>
+          </div>
+          <div id="admin-pending-list" class="pending-grid"></div>
+        </div>
+
+        <!-- 2. Per-Club Totals -->
+        <div class="admin-panel">
+          <div class="admin-panel-head">
+            <div>
+              <h2>Per-Club Totals</h2>
+              <p class="muted">Click any club row to filter the Director &amp; Club Tracker below.</p>
+            </div>
+            <button type="button" id="admin-clear-club-filter" class="btn btn-ghost btn-sm" hidden>Show All Clubs ×</button>
+          </div>
+          <div class="table-wrap">
+            <table class="admin-table">
+              <thead>
+                <tr>
+                  <th>Club Name</th>
+                  <th>Approved Directors</th>
+                  <th>Total Portal Visits</th>
+                  <th>Volunteers Added</th>
+                </tr>
+              </thead>
+              <tbody id="admin-club-totals-body"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- 3. Director & Club Tracker -->
+        <div class="admin-panel">
+          <div class="admin-panel-head">
+            <div>
+              <h2>Director &amp; Club Tracker</h2>
+              <p class="muted">Click any volunteer count to view the exact volunteers added by that director.</p>
+            </div>
+            <div class="admin-filters">
+              <input type="search" id="admin-director-search" class="keyword-input" placeholder="Search director or club..." aria-label="Search director or club" />
+              <select id="admin-status-filter" aria-label="Filter directors by status">
+                <option value="all">All Statuses</option>
+                <option value="approved">Approved</option>
+                <option value="pending">Pending</option>
+                <option value="revoked">Revoked</option>
+              </select>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="admin-table">
+              <thead>
+                <tr>
+                  <th>Director Name</th>
+                  <th>Club Name</th>
+                  <th>Status</th>
+                  <th>Last Accessed</th>
+                  <th>Portal Visits</th>
+                  <th>Volunteers Added</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="admin-director-tracker-body"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- 4. Access Log -->
+        <div class="admin-panel">
+          <div class="admin-panel-head">
+            <div>
+              <h2>Access &amp; Activity Log</h2>
+              <p class="muted">Immutable audit trail of portal visits, access requests, approvals, revocations, and volunteer submissions.</p>
+            </div>
+            <div class="admin-filters">
+              <select id="admin-log-filter" aria-label="Filter access log by event type">
+                <option value="all">All Events</option>
+                <option value="portal_visit">Portal Visit</option>
+                <option value="volunteer_added">Volunteer Added</option>
+                <option value="access_requested">Access Requested</option>
+                <option value="access_approved">Access Approved</option>
+                <option value="access_revoked">Access Revoked</option>
+              </select>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="admin-table">
+              <thead>
+                <tr>
+                  <th>Timestamp</th>
+                  <th>Director &amp; Club</th>
+                  <th>Action</th>
+                  <th>Details</th>
+                </tr>
+              </thead>
+              <tbody id="admin-access-log-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 4: BULK IMPORT & EXPORT ==================== -->
+    <section id="view-setup" class="view-section" aria-label="Bulk Import and Export" hidden>
+      <div class="container container-narrow">
+        <div class="setup-header">
+          <span class="eyebrow">Operations &amp; Backup</span>
+          <h1>Bulk Import &amp; Datasheet Export</h1>
+          <p>Import volunteer spreadsheets collected by fellow directors or export a clean CSV / JSON datasheet anytime.</p>
+        </div>
+
+        <!-- CSV Card -->
+        <div class="setup-card">
+          <h2>Spreadsheet Import &amp; Backup (CSV / JSON)</h2>
+          <p id="csv-lock-note" class="muted" hidden>
+            Sign in with an Admin-approved director account to import or export volunteer contact records.
+          </p>
+          <p class="muted">Columns supported: <code>name, bloodGroup, donationTypes, phone, altPhone, street, area, city, pincode, landmark, status, lastDonated, age, transport, callWindow, notes, directorName, directorClub, lat, lng</code>.</p>
+          <div class="setup-actions-grid" id="csv-controls-group">
+            <label class="btn btn-primary file-btn">
+              Import CSV File
+              <input type="file" id="csv-import-input" accept=".csv,text/csv" hidden />
+            </label>
+            <button type="button" id="download-csv-template-btn" class="btn btn-outline">Download CSV Template</button>
+            <button type="button" id="export-csv-btn" class="btn btn-outline">Export Directory CSV</button>
+            <button type="button" id="export-json-btn" class="btn btn-outline">Export JSON</button>
+            <button type="button" id="reset-demo-btn" class="btn btn-ghost">Restore Demo Data</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== SITE-WIDE FOOTER & CREDITS ==================== -->
+  <footer class="site-footer" aria-label="District 3040 and Creator Credits">
+    <div class="container footer-inner">
+      <div class="footer-brand-block">
+        <div class="district-logo-pill district-logo-pill--footer">
+          <img
+            src="./assets/district-3040-logo.jpg"
+            alt="Rotary District 3040 — Create Lasting Impact — Rotaract District 3040"
+            class="district-logo-img district-logo-img--footer"
+          />
+        </div>
+        <p class="footer-tagline">
+          <strong>Project Sahyog [Blood Support]</strong> | RI DISTRICT 3040
+        </p>
+      </div>
+
+      <div class="footer-credits-block">
+        <p class="footer-credit-line">
+          Designed &amp; Built by
+          <a
+            href="https://www.linkedin.com/in/ishaan-agrawal-7836743a5/"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="footer-author-link"
+            aria-label="Ishaan Agrawal on LinkedIn"
+          >
+            Ishaan Agrawal <span aria-hidden="true">↗</span>
+          </a>
+        </p>
+        <p class="footer-club-line">Rotaract Club of Acropolis Professional · © 2026</p>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ==================== SLIDE-OVER VOLUNTEER DETAIL DRAWER ==================== -->
+  <div id="drawer-backdrop" class="drawer-backdrop" aria-hidden="true"></div>
+  <aside
+    id="volunteer-drawer"
+    class="volunteer-drawer"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="drawer-volunteer-name"
+    aria-hidden="true"
+  >
+    <div class="drawer-header">
+      <div class="drawer-title-group">
+        <span id="drawer-blood-badge" class="blood-badge blood-badge--lg">O-</span>
+        <div>
+          <h2 id="drawer-volunteer-name">Volunteer Name</h2>
+          <p id="drawer-volunteer-sub" class="drawer-sub">Area, City</p>
+        </div>
+      </div>
+      <button type="button" id="drawer-close-btn" class="btn btn-ghost btn-icon" aria-label="Close volunteer details">✕</button>
+    </div>
+
+    <div class="drawer-body">
+      <!-- Emergency Contact Action Bar -->
+      <div class="dispatch-bar">
+        <a id="drawer-call-link" href="tel:" class="btn btn-primary dispatch-call-btn">
+          <span>Call Now</span>
+          <span id="drawer-phone-display" class="mono-inline"></span>
+        </a>
+        <a id="drawer-wa-link" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-teal">
+          WhatsApp
+        </a>
+        <button type="button" id="drawer-copy-phone-btn" class="btn btn-outline">Copy No.</button>
+      </div>
+
+      <!-- Status & Dispatch Component Quick Controls -->
+      <div class="drawer-status-row">
+        <div>
+          <span class="meta-label">Availability Status</span>
+          <span id="drawer-eligibility-badge" class="eligibility-pill">Eligible to Donate</span>
+        </div>
+        <div class="drawer-selects">
+          <select id="drawer-status-select" aria-label="Update volunteer availability status">
+            <option value="available">Available Now</option>
+            <option value="unavailable">Temporarily Unavailable</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Personal & Address Details -->
+      <div class="detail-section">
+        <h3>Personal &amp; Address Details</h3>
+        <dl class="detail-grid" id="drawer-details-list"></dl>
+      </div>
+
+      <!-- Hospitals Nearby -->
+      <div class="detail-section hospitals-section">
+        <div class="hospitals-head">
+          <div>
+            <h3>Hospitals Nearby</h3>
+            <p id="hospitals-meta" class="hospitals-meta">Checking hospitals nearby...</p>
+          </div>
+          <div class="hospitals-head-actions">
+            <button type="button" id="refresh-hospitals-btn" class="btn btn-ghost btn-sm" title="Refresh live OpenStreetMap hospital list">Refresh</button>
+            <a id="open-gmaps-hospitals-link" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm">Google Maps ↗</a>
+          </div>
+        </div>
+
+        <div id="hospitals-loading" class="hospitals-loading" hidden>
+          <span class="spinner" aria-hidden="true"></span>
+          <span>Searching hospitals nearby around volunteer's address...</span>
+        </div>
+
+        <div id="hospitals-no-coords" class="hospitals-warning" hidden>
+          <p>This volunteer's address hasn't been pinned to coordinates yet.</p>
+          <button type="button" id="drawer-locate-btn" class="btn btn-primary btn-sm">Pin Address &amp; Find Hospitals Nearby</button>
+        </div>
+
+        <div id="hospitals-list" class="hospitals-list"></div>
+      </div>
+    </div>
+
+    <div class="drawer-footer">
+      <span id="drawer-director-credit" class="drawer-credit">Submitted by —</span>
+      <button type="button" id="drawer-delete-btn" class="btn btn-ghost btn-sm danger-text">Delete Entry</button>
+    </div>
+  </aside>
+
+  <!-- ==================== ADMIN DIRECTOR DRILL-DOWN MODAL ==================== -->
+  <div id="drilldown-backdrop" class="modal-backdrop" aria-hidden="true"></div>
+  <div
+    id="drilldown-modal"
+    class="drilldown-modal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="drilldown-title"
+    aria-hidden="true"
+  >
+    <div class="drawer-header">
+      <div>
+        <h2 id="drilldown-title">Volunteers Added</h2>
+        <p id="drilldown-sub" class="drawer-sub">—</p>
+      </div>
+      <button type="button" id="drilldown-close-btn" class="btn btn-ghost btn-icon" aria-label="Close drill-down">✕</button>
+    </div>
+    <div id="drilldown-body" class="drilldown-body"></div>
+  </div>
+
+  <!-- Toast Notifications -->
+  <div id="toast-container" class="toast-container" aria-live="polite" aria-atomic="true"></div>
+
+  <script type="module" src="./app.js?v=7"></script>
+</body>
+</html>

@@ -1,0 +1,401 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: public_stats
+    // Document ID: 'summary' ONLY (all other docIds denied)
+    // Fields:
+    //   - totalVolunteers: int (required, >= 0)
+    //   - availableVolunteers: int (required, >= 0)
+    //   - bloodGroupsCovered: int (required, 0..8)
+    //   - approvedDirectors: int (required, >= 0)
+    //   - activeClubs: int (required, >= 0)
+    //   - updatedAt: string (required, <= 64 chars)
+    //   - plateletDonors: int (optional, >= 0)
+    //   - plasmaDonors: int (optional, >= 0)
+    //
+    // Collection: director_users
+    // Document ID: {uid} matching Firebase Auth UID
+    // Fields:
+    //   - uid: string (required, immutable, == auth.uid on create)
+    //   - email: string (required, <= 180 chars)
+    //   - directorName: string (required, 1..120 chars)
+    //   - directorClub: string (required, 1..140 chars)
+    //   - directorPhone: string (required, <= 40 chars)
+    //   - requestNote: string (required, <= 500 chars)
+    //   - role: string (required, 'director' | 'admin'; must be 'director' on create)
+    //   - status: string (required, 'pending' | 'approved' | 'revoked'; must be 'pending' on create)
+    //   - portalVisits: int (required, >= 0; must be 0 on create)
+    //   - lastAccessedAt: string (required, <= 64 chars)
+    //   - requestedAt: string (required, <= 64 chars)
+    //   - approvedAt: string (required, <= 64 chars; must be '' on create)
+    //   - approvedBy: string (required, <= 120 chars; must be '' on create)
+    //   - provider: string (required, 'google' | 'password')
+    //
+    // Collection: blood_volunteers (PII - approved members only)
+    // Document ID: {volunteerId}
+    // Fields:
+    //   - id: string (optional, <= 120 chars)
+    //   - name: string (required, 1..120 chars)
+    //   - bloodGroup: string (required, 'O-'|'O+'|'A+'|'A-'|'B+'|'B-'|'AB+'|'AB-')
+    //   - donationTypes: list (optional, 1..3 items in ['Whole Blood', 'Platelets', 'Plasma'])
+    //   - phone: string (required, 3..40 chars)
+    //   - altPhone: string (optional, <= 40 chars)
+    //   - street: string (optional, <= 220 chars)
+    //   - area: string (optional, <= 120 chars)
+    //   - city: string (optional, <= 120 chars)
+    //   - pincode: string (optional, <= 24 chars)
+    //   - landmark: string (optional, <= 160 chars)
+    //   - lat: number | null (optional, -90..90 if number)
+    //   - lng: number | null (optional, -180..180 if number)
+    //   - status: string (required, 'available' | 'emergency_only' | 'unavailable')
+    //   - lastDonated: string (optional, <= 40 chars)
+    //   - age: number | null (optional, 18..65 if number)
+    //   - transport: string (optional, <= 60 chars)
+    //   - callWindow: string (optional, <= 120 chars)
+    //   - notes: string (optional, <= 600 chars)
+    //   - directorUid: string (required, 1..128 chars, immutable for non-admins)
+    //   - directorName: string (optional, <= 120 chars)
+    //   - directorClub: string (optional, <= 140 chars)
+    //   - directorPhone: string (optional, <= 40 chars)
+    //   - createdAt: string (required, <= 64 chars, immutable for non-admins)
+    //   - updatedAt: string (optional, <= 64 chars)
+    //
+    // Collection: access_logs (immutable append-only audit log)
+    // Document ID: {logId}
+    // Fields:
+    //   - uid: string (required, 1..128 chars, == auth.uid)
+    //   - directorName: string (required, <= 120 chars)
+    //   - directorClub: string (required, <= 140 chars)
+    //   - email: string (required, <= 180 chars)
+    //   - role: string (required, 'director' | 'admin')
+    //   - action: string (required, 'access_requested'|'portal_visit'|'sign_in'|'volunteer_added'|'access_approved'|'access_revoked')
+    //   - detail: string (required, <= 300 chars)
+    //   - timestamp: string (required, <= 64 chars)
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function userDoc() {
+      return get(/databases/$(database)/documents/director_users/$(request.auth.uid));
+    }
+
+    function isApprovedMember() {
+      return isSignedIn() &&
+             exists(/databases/$(database)/documents/director_users/$(request.auth.uid)) &&
+             userDoc().data.status == 'approved' &&
+             (userDoc().data.role == 'director' || userDoc().data.role == 'admin');
+    }
+
+    function isAdmin() {
+      return isSignedIn() &&
+             exists(/databases/$(database)/documents/director_users/$(request.auth.uid)) &&
+             userDoc().data.status == 'approved' &&
+             userDoc().data.role == 'admin';
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    function isValidString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidOptionalString(data, field, maxLen) {
+      return !(field in data) || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    // ===============================================================
+    // Domain Validators
+    // ===============================================================
+
+    function isValidPublicStats(data) {
+      let allowedFields = [
+        'totalVolunteers',
+        'availableVolunteers',
+        'bloodGroupsCovered',
+        'approvedDirectors',
+        'activeClubs',
+        'updatedAt',
+        'plateletDonors',
+        'plasmaDonors'
+      ];
+      let requiredFields = [
+        'totalVolunteers',
+        'availableVolunteers',
+        'bloodGroupsCovered',
+        'approvedDirectors',
+        'activeClubs',
+        'updatedAt'
+      ];
+      return hasOnlyAllowedFields(allowedFields) &&
+             hasRequiredFields(requiredFields) &&
+             data.totalVolunteers is int && data.totalVolunteers >= 0 &&
+             data.availableVolunteers is int && data.availableVolunteers >= 0 &&
+             data.bloodGroupsCovered is int && data.bloodGroupsCovered >= 0 && data.bloodGroupsCovered <= 8 &&
+             data.approvedDirectors is int && data.approvedDirectors >= 0 &&
+             data.activeClubs is int && data.activeClubs >= 0 &&
+             isValidString(data.updatedAt, 0, 64) &&
+             (!('plateletDonors' in data) || (data.plateletDonors is int && data.plateletDonors >= 0)) &&
+             (!('plasmaDonors' in data) || (data.plasmaDonors is int && data.plasmaDonors >= 0));
+    }
+
+    function isValidDirectorUser(data) {
+      let allowedFields = [
+        'uid',
+        'email',
+        'directorName',
+        'directorClub',
+        'directorPhone',
+        'requestNote',
+        'role',
+        'status',
+        'portalVisits',
+        'lastAccessedAt',
+        'requestedAt',
+        'approvedAt',
+        'approvedBy',
+        'provider'
+      ];
+      return hasOnlyAllowedFields(allowedFields) &&
+             hasRequiredFields(allowedFields) &&
+             isValidString(data.uid, 1, 128) &&
+             isValidString(data.email, 0, 180) &&
+             isValidString(data.directorName, 1, 120) &&
+             isValidString(data.directorClub, 1, 140) &&
+             isValidString(data.directorPhone, 0, 40) &&
+             isValidString(data.requestNote, 0, 500) &&
+             data.role in ['director', 'admin'] &&
+             data.status in ['pending', 'approved', 'revoked'] &&
+             data.portalVisits is int && data.portalVisits >= 0 &&
+             isValidString(data.lastAccessedAt, 0, 64) &&
+             isValidString(data.requestedAt, 0, 64) &&
+             isValidString(data.approvedAt, 0, 64) &&
+             isValidString(data.approvedBy, 0, 120) &&
+             data.provider in ['google', 'password'];
+    }
+
+    function isValidBloodVolunteer(data) {
+      let allowedFields = [
+        'id',
+        'name',
+        'bloodGroup',
+        'donationTypes',
+        'phone',
+        'altPhone',
+        'street',
+        'area',
+        'city',
+        'pincode',
+        'landmark',
+        'lat',
+        'lng',
+        'status',
+        'lastDonated',
+        'age',
+        'transport',
+        'callWindow',
+        'notes',
+        'directorUid',
+        'directorName',
+        'directorClub',
+        'directorPhone',
+        'createdAt',
+        'updatedAt'
+      ];
+      let requiredFields = [
+        'name',
+        'bloodGroup',
+        'phone',
+        'status',
+        'directorUid',
+        'createdAt'
+      ];
+      return hasOnlyAllowedFields(allowedFields) &&
+             hasRequiredFields(requiredFields) &&
+             isValidOptionalString(data, 'id', 120) &&
+             isValidString(data.name, 1, 120) &&
+             data.bloodGroup in ['O-', 'O+', 'A+', 'A-', 'B+', 'B-', 'AB+', 'AB-'] &&
+             (!('donationTypes' in data) || (data.donationTypes is list && data.donationTypes.size() >= 1 && data.donationTypes.size() <= 3 && data.donationTypes.hasOnly(['Whole Blood', 'Platelets', 'Plasma']))) &&
+             isValidString(data.phone, 3, 40) &&
+             isValidOptionalString(data, 'altPhone', 40) &&
+             isValidOptionalString(data, 'street', 220) &&
+             isValidOptionalString(data, 'area', 120) &&
+             isValidOptionalString(data, 'city', 120) &&
+             isValidOptionalString(data, 'pincode', 24) &&
+             isValidOptionalString(data, 'landmark', 160) &&
+             (!('lat' in data) || data.lat == null || (data.lat is number && data.lat >= -90 && data.lat <= 90)) &&
+             (!('lng' in data) || data.lng == null || (data.lng is number && data.lng >= -180 && data.lng <= 180)) &&
+             data.status in ['available', 'emergency_only', 'unavailable'] &&
+             isValidOptionalString(data, 'lastDonated', 40) &&
+             (!('age' in data) || data.age == null || (data.age is number && data.age >= 18 && data.age <= 65)) &&
+             isValidOptionalString(data, 'transport', 60) &&
+             isValidOptionalString(data, 'callWindow', 120) &&
+             isValidOptionalString(data, 'notes', 600) &&
+             isValidString(data.directorUid, 1, 128) &&
+             isValidOptionalString(data, 'directorName', 120) &&
+             isValidOptionalString(data, 'directorClub', 140) &&
+             isValidOptionalString(data, 'directorPhone', 40) &&
+             isValidString(data.createdAt, 0, 64) &&
+             isValidOptionalString(data, 'updatedAt', 64);
+    }
+
+    function isValidAccessLog(data) {
+      let allowedFields = [
+        'uid',
+        'directorName',
+        'directorClub',
+        'email',
+        'role',
+        'action',
+        'detail',
+        'timestamp'
+      ];
+      return hasOnlyAllowedFields(allowedFields) &&
+             hasRequiredFields(allowedFields) &&
+             isValidString(data.uid, 1, 128) &&
+             isValidString(data.directorName, 0, 120) &&
+             isValidString(data.directorClub, 0, 140) &&
+             isValidString(data.email, 0, 180) &&
+             data.role in ['director', 'admin'] &&
+             data.action in [
+               'access_requested',
+               'portal_visit',
+               'sign_in',
+               'volunteer_added',
+               'access_approved',
+               'access_revoked'
+             ] &&
+             isValidString(data.detail, 0, 300) &&
+             isValidString(data.timestamp, 0, 64);
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    // 1. Public Aggregate Statistics (zero PII)
+    match /public_stats/{docId} {
+      allow read: if docId == 'summary';
+      allow create, update: if docId == 'summary' &&
+                               isApprovedMember() &&
+                               isValidPublicStats(request.resource.data);
+      allow delete: if false;
+    }
+
+    // 2. Director & Admin Access Directory
+    match /director_users/{uid} {
+      allow get: if isSignedIn() && (request.auth.uid == uid || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isSignedIn() &&
+                       request.auth.uid == uid &&
+                       isValidDirectorUser(request.resource.data) &&
+                       request.resource.data.uid == request.auth.uid &&
+                       request.resource.data.role == 'director' &&
+                       request.resource.data.status == 'pending' &&
+                       request.resource.data.portalVisits == 0 &&
+                       request.resource.data.approvedAt == '' &&
+                       request.resource.data.approvedBy == '';
+
+      allow update: if isValidDirectorUser(request.resource.data) &&
+                       (
+                         // Case A: Admin management (cannot revoke or demote self)
+                         (
+                           isAdmin() &&
+                           request.resource.data.uid == resource.data.uid &&
+                           !(request.auth.uid == uid &&
+                             (request.resource.data.status != 'approved' ||
+                              request.resource.data.role != 'admin'))
+                         ) ||
+                         // Case B: Approved member self-update (visit counters & phone only)
+                         (
+                           isApprovedMember() &&
+                           request.auth.uid == uid &&
+                           request.resource.data.diff(resource.data).affectedKeys().hasOnly(['portalVisits', 'lastAccessedAt', 'directorPhone']) &&
+                           areImmutableFieldsUnchanged([
+                             'uid',
+                             'email',
+                             'role',
+                             'status',
+                             'approvedAt',
+                             'approvedBy',
+                             'requestedAt',
+                             'directorName',
+                             'directorClub',
+                             'provider',
+                             'requestNote'
+                           ]) &&
+                           (request.resource.data.portalVisits == resource.data.portalVisits ||
+                            request.resource.data.portalVisits == resource.data.portalVisits + 1)
+                         )
+                       );
+
+      allow delete: if isAdmin() && request.auth.uid != uid;
+    }
+
+    // 3. Blood Volunteer Directory (PII - locked to approved members)
+    match /blood_volunteers/{volunteerId} {
+      allow read: if isApprovedMember();
+
+      allow create: if isApprovedMember() &&
+                       isValidBloodVolunteer(request.resource.data) &&
+                       request.resource.data.directorUid == request.auth.uid;
+
+      allow update: if isApprovedMember() &&
+                       isValidBloodVolunteer(request.resource.data) &&
+                       (
+                         isAdmin() ||
+                         (
+                           request.resource.data.directorUid == resource.data.directorUid &&
+                           request.resource.data.createdAt == resource.data.createdAt
+                         )
+                       );
+
+      allow delete: if isAdmin() ||
+                       (isApprovedMember() && resource.data.directorUid == request.auth.uid);
+    }
+
+    // 4. Immutable Append-Only Audit Log
+    match /access_logs/{logId} {
+      allow read: if isAdmin();
+
+      allow create: if isSignedIn() &&
+                       request.resource.data.uid == request.auth.uid &&
+                       isValidAccessLog(request.resource.data) &&
+                       (
+                         request.resource.data.action == 'access_requested' ||
+                         (request.resource.data.action in ['portal_visit', 'sign_in', 'volunteer_added'] && isApprovedMember()) ||
+                         (request.resource.data.action in ['access_approved', 'access_revoked'] && isAdmin())
+                       );
+
+      allow update, delete: if false;
+    }
+
+    // 5. Default Deny Catch-All
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
